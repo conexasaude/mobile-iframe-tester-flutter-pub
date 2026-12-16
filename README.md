@@ -101,6 +101,8 @@ Pontos de atenção para quem vai usar esta POC como base.
 - **Use o JDK 21 no Android.** Com o JDK 17 o build de debug funciona, mas o de release falha no lint (`NoSuchMethodError: List.removeLast()`).
 - **Flutter mais antigo:** este projeto importa `package:material_ui`. Se o seu app ainda usa `package:flutter/material.dart`, troque o import ao copiar os arquivos.
 - **Teste em aparelho físico.** Simulador e emulador usam câmera simulada e não mostram problemas de eco, fone Bluetooth ou rede móvel.
+- **A página pode cair no simulador iOS.** Em 16/12/2026, no simulador iOS 26.2 (macOS 27.3), a sala de homologação derrubou o processo web logo após ligar a câmera. Com o JIT do WebKit desligado, a chamada funcionou. Ainda não testamos em iPhone físico. Veja [como contornar](#queda-da-página-no-simulador-ios).
+- **Trate a queda do processo web no iOS.** Ela chega em `onWebResourceError` com o tipo `webContentProcessTerminated` e sem descrição. Avise o usuário e ofereça abrir a chamada de novo.
 - **Funciona aqui e não no seu app?** Compare as permissões nativas e a configuração da WebView dos dois.
 
 ## Gerando um APK
@@ -128,3 +130,16 @@ Os testes cobrem a montagem da URL e a tela. Câmera, microfone e WebRTC precisa
 | Erro de versão do Java no Gradle | Aponte o `JAVA_HOME` para o JDK 21 ou rode `flutter config --jdk-dir=<caminho do JDK 21>` |
 | `SDK location not found` | Defina `ANDROID_HOME` com o caminho do Android SDK |
 | Inspecionar a página | No build de debug: `chrome://inspect` (Android) ou Safari → Desenvolvedor (iOS) |
+| "O processo web do iOS foi encerrado" | Toque em **IR** de novo. Se repetir no simulador, veja abaixo |
+
+### Queda da página no simulador iOS
+
+Com o app já instalado no simulador, abra-o com o JIT do WebKit desligado:
+
+```sh
+SIMCTL_CHILD_JSC_useJIT=0 SIMCTL_CHILD___XPC_JSC_useJIT=0 xcrun simctl launch --terminate-running-process booted br.com.conexasaude.mobileIframeTester
+```
+
+Isso vale só para aquela abertura e só no simulador. A página fica mais lenta. Com `flutter run` o JIT volta a ficar ligado.
+
+Se a queda acontecer em um iPhone físico, avise o time da Conexa e envie o relatório de *Ajustes → Privacidade e Segurança → Análise e Melhorias → Dados de Análise*, com nome iniciado por `com.apple.WebKit.WebContent`.

@@ -10,6 +10,17 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'media_permissions.dart';
 
+/// Texto do erro mostrado no lugar da página.
+@visibleForTesting
+String describeLoadError(WebResourceError error) {
+  // iOS: o processo que roda a página caiu. O WebKit não manda descrição.
+  if (error.errorType == WebResourceErrorType.webContentProcessTerminated) {
+    return 'O processo web do iOS foi encerrado e a página parou.\n'
+        'Toque em IR para abrir de novo.';
+  }
+  return '${error.description} (${error.errorCode})';
+}
+
 /// WebView configurada para videochamada: câmera e microfone liberados, vídeo
 /// inline e autoplay. É a parte a copiar para o app que integra a Conexa.
 ///
@@ -68,10 +79,7 @@ class _MediaWebViewState extends State<MediaWebView> {
           onPageFinished: (_) => _update(loading: false, error: _error),
           onWebResourceError: (error) {
             if (error.isForMainFrame ?? false) {
-              _update(
-                loading: false,
-                error: '${error.description} (${error.errorCode})',
-              );
+              _update(loading: false, error: describeLoadError(error));
             }
           },
         ),
@@ -147,7 +155,7 @@ class _MediaWebViewState extends State<MediaWebView> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Falha ao carregar a página\n$error',
+                  'Erro na página\n$error',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFFFCA5A5)),
                 ),
