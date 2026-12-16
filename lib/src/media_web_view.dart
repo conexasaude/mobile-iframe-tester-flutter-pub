@@ -10,6 +10,10 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'media_permissions.dart';
 
+/// Tempo máximo para a página começar a carregar.
+@visibleForTesting
+const startTimeout = Duration(seconds: 15);
+
 /// Texto do erro mostrado no lugar da página.
 @visibleForTesting
 String describeLoadError(WebResourceError error) {
@@ -39,15 +43,27 @@ class _MediaWebViewState extends State<MediaWebView> {
   late final WebViewController _controller = _createController();
   bool _loading = true;
   String? _error;
+  Timer? _startTimer;
 
   @override
   void initState() {
     super.initState();
+    // iOS: se o processo web não inicia, o WebKit não avisa e nada mais chega.
+    _startTimer = Timer(
+      startTimeout,
+      () => _update(
+        loading: false,
+        error:
+            'A página não começou a carregar.\n'
+            'Toque em IR para tentar de novo. Se repetir, feche e abra o app.',
+      ),
+    );
     unawaited(_open());
   }
 
   @override
   void dispose() {
+    _startTimer?.cancel();
     // A WebView nativa pode sobreviver ao widget até o garbage collector rodar.
     // Sair da página encerra a chamada e desliga câmera e microfone na hora.
     unawaited(_controller.loadRequest(Uri.parse('about:blank')));
@@ -128,6 +144,7 @@ class _MediaWebViewState extends State<MediaWebView> {
   }
 
   void _update({required bool loading, String? error}) {
+    _startTimer?.cancel();
     if (!mounted) return;
     setState(() {
       _loading = loading;
